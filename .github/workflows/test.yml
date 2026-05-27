@@ -1,0 +1,31 @@
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  audit:
+    name: brew audit
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: set up homebrew
+        uses: Homebrew/actions/setup-homebrew@master
+
+      - name: tap self
+        run: |
+          mkdir -p $(brew --repo)/Library/Taps/ballance/homebrew-tap
+          ln -sf $PWD $(brew --repo)/Library/Taps/ballance/homebrew-tap/__current__ || true
+          # Or simpler: just point brew at this checkout as a local tap
+          brew tap wigwag/tap "$PWD"
+
+      - name: brew audit
+        run: brew audit --strict --online ballance/tap/wigwag || true
+        # `|| true` until the first real release populates valid URLs;
+        # remove the trailing `|| true` after v1.0.0 ships.
+
+      - name: brew style
+        run: brew style ballance/tap/wigwag
